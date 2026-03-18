@@ -1,0 +1,669 @@
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { ShoppingBag, Globe, Crown, Fish, Truck, CreditCard, User, Building2, Star, Check, Plus, Minus } from "lucide-react";
+
+export default function CoastalBayFoodsWebsite() {
+  const shippingRates = {
+    France: 28,
+    Germany: 30,
+    Italy: 30,
+    Spain: 32,
+    "United Kingdom": 34,
+    Canada: 36,
+    "United States": 38,
+    Brazil: 44,
+    Argentina: 46,
+    Mexico: 40,
+  };
+
+  const products = [
+    {
+      id: 1,
+      name: "Imperial Black Caviar",
+      subtitle: "Buttery, refined, exceptionally smooth",
+      category: "Caviar",
+      baseGrams: 30,
+      step: 10,
+      min: 30,
+      max: 200,
+      pricePerGram: 0.78,
+      premium: true,
+      tag: "Signature",
+      description:
+        "Our most luxurious selection, prepared for elevated tasting experiences, private dining, and premium gifting.",
+    },
+    {
+      id: 2,
+      name: "Royal Red Caviar",
+      subtitle: "Bright pearls with a clean ocean finish",
+      category: "Caviar",
+      baseGrams: 50,
+      step: 25,
+      min: 50,
+      max: 250,
+      pricePerGram: 0.34,
+      premium: true,
+      tag: "Chef Favorite",
+      description:
+        "A vibrant and elegant roe selection ideal for canapé service, sushi, and luxury seafood boards.",
+    },
+    {
+      id: 3,
+      name: "Atlantic Salmon Reserve",
+      subtitle: "Fresh-cut premium fillets",
+      category: "Seafood",
+      baseGrams: 250,
+      step: 250,
+      min: 250,
+      max: 2000,
+      pricePerGram: 0.064,
+      premium: false,
+      tag: "Fresh Daily",
+      description:
+        "Premium salmon chosen for color, texture, and consistency for both retail and hospitality clients.",
+    },
+    {
+      id: 4,
+      name: "Heritage Pickled Herring",
+      subtitle: "Classic coastal tradition, refined presentation",
+      category: "Seafood",
+      baseGrams: 200,
+      step: 200,
+      min: 200,
+      max: 1200,
+      pricePerGram: 0.032,
+      premium: false,
+      tag: "Traditional",
+      description:
+        "A clean, balanced herring selection with a sophisticated finish for gourmet counters and curated platters.",
+    },
+    {
+      id: 5,
+      name: "Grand Lobster Tail",
+      subtitle: "Sweet, tender, restaurant-grade",
+      category: "Seafood",
+      baseGrams: 200,
+      step: 100,
+      min: 200,
+      max: 1500,
+      pricePerGram: 0.11,
+      premium: true,
+      tag: "Luxury Cut",
+      description:
+        "Selected for delicate sweetness and flawless texture, ideal for event menus and premium home dining.",
+    },
+  ];
+
+  const subscriptions = [
+    {
+      id: "classic",
+      name: "Classic Subscription",
+      price: 120,
+      cadence: "monthly",
+      description: "A curated recurring selection for refined everyday indulgence.",
+      perks: ["Royal Red Caviar", "Atlantic Salmon Reserve", "Priority seasonal releases"],
+    },
+    {
+      id: "premium",
+      name: "Premium Subscription",
+      price: 250,
+      cadence: "monthly",
+      description: "Our luxury recurring plan for premium gifting and elevated hosting.",
+      perks: ["Imperial Black Caviar", "Grand Lobster Tail", "Concierge fulfillment"],
+      featured: true,
+    },
+    {
+      id: "bespoke",
+      name: "Bespoke Hospitality",
+      price: 480,
+      cadence: "monthly",
+      description: "For restaurants, chefs, and executive clients requiring tailored supply.",
+      perks: ["Dedicated account support", "Wholesale pricing access", "Priority allocation windows"],
+    },
+  ];
+
+  const [gramSelections, setGramSelections] = useState(
+    Object.fromEntries(products.map((p) => [p.id, p.baseGrams]))
+  );
+  const [cart, setCart] = useState([]);
+  const [showCart, setShowCart] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState("Canada");
+  const [checkoutStep, setCheckoutStep] = useState(1);
+  const [authMode, setAuthMode] = useState("signin");
+  const [activePortalTab, setActivePortalTab] = useState("retail");
+
+  const formatMoney = (value) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+
+  const calculateProductPrice = (product, grams) => {
+    const premiumMultiplier = grams >= product.min + product.step * 3 ? 0.95 : 1;
+    return Number((grams * product.pricePerGram * premiumMultiplier).toFixed(2));
+  };
+
+  const addToCart = (product) => {
+    const grams = gramSelections[product.id];
+    const price = calculateProductPrice(product, grams);
+    setCart((prev) => [
+      ...prev,
+      {
+        id: `${product.id}-${Date.now()}`,
+        name: product.name,
+        grams,
+        price,
+        type: "product",
+      },
+    ]);
+    setShowCart(true);
+  };
+
+  const addSubscription = (plan) => {
+    setCart((prev) => [
+      ...prev,
+      {
+        id: `${plan.id}-${Date.now()}`,
+        name: plan.name,
+        grams: null,
+        price: plan.price,
+        type: "subscription",
+        cadence: plan.cadence,
+      },
+    ]);
+    setShowCart(true);
+  };
+
+  const updateQty = (id, direction) => {
+    setCart((prev) =>
+      direction === "remove"
+        ? prev.filter((item) => item.id !== id)
+        : prev
+    );
+  };
+
+  const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price, 0), [cart]);
+  const shipping = cart.length > 0 ? shippingRates[selectedCountry] ?? 42 : 0;
+  const recurringTotal = useMemo(
+    () => cart.filter((item) => item.type === "subscription").reduce((sum, item) => sum + item.price, 0),
+    [cart]
+  );
+  const total = subtotal + shipping;
+
+  return (
+    <div className="min-h-screen bg-[#05070b] text-white">
+      <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,rgba(138,122,74,0.18),transparent_28%),radial-gradient(circle_at_left,rgba(123,170,255,0.12),transparent_22%),linear-gradient(180deg,#05070b_0%,#0b1017_100%)]" />
+
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#05070b]/75 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8">
+          <div>
+            <div className="text-xs uppercase tracking-[0.45em] text-amber-300/80">Coastal Bay Foods</div>
+            <div className="mt-1 text-sm text-slate-300">Premium Caviar & Luxury Seafood</div>
+          </div>
+          <nav className="hidden items-center gap-7 text-sm text-slate-200 lg:flex">
+            <a href="#collection" className="transition hover:text-amber-200">Collection</a>
+            <a href="#subscriptions" className="transition hover:text-amber-200">Subscriptions</a>
+            <a href="#shipping" className="transition hover:text-amber-200">Delivery</a>
+            <a href="#portal" className="transition hover:text-amber-200">Wholesale</a>
+            <a href="#account" className="transition hover:text-amber-200">Account</a>
+          </nav>
+          <button
+            onClick={() => setShowCart(true)}
+            className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm transition hover:border-amber-300/30 hover:bg-white/10"
+          >
+            <ShoppingBag className="h-4 w-4" /> Cart ({cart.length})
+          </button>
+        </div>
+      </header>
+
+      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-28">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/10 px-4 py-1 text-sm text-amber-100">
+            <Crown className="h-4 w-4" /> Premium global seafood concierge
+          </div>
+          <h1 className="max-w-4xl text-5xl font-semibold leading-tight tracking-tight md:text-7xl">
+            Luxury caviar and seafood, curated for a premium table.
+          </h1>
+          <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">
+            Coastal Bay Foods delivers black and red caviar, salmon, herring, and lobster across Europe, North America, and South America, with Asia launching soon.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-4">
+            <a href="#collection" className="rounded-2xl bg-white px-6 py-3 font-medium text-slate-950 transition hover:scale-[1.02]">
+              Shop the Collection
+            </a>
+            <a href="#subscriptions" className="rounded-2xl border border-white/15 px-6 py-3 font-medium text-white transition hover:bg-white/5">
+              Explore Subscriptions
+            </a>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+            {[
+              ["Europe", "Active delivery lanes"],
+              ["North & South America", "Priority cold-chain service"],
+              ["Asia", "Coming soon"],
+            ].map(([title, text]) => (
+              <div key={title} className="rounded-3xl border border-white/10 bg-white/[0.04] p-5">
+                <div className="text-lg font-semibold">{title}</div>
+                <div className="mt-2 text-sm text-slate-400">{text}</div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8 }}
+          className="grid gap-4 sm:grid-cols-2"
+        >
+          <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-6 shadow-2xl shadow-black/30">
+            <div className="flex items-center gap-2 text-sm uppercase tracking-[0.25em] text-amber-200/80">
+              <Star className="h-4 w-4" /> Signature Reserve
+            </div>
+            <div className="mt-4 text-3xl font-semibold">Imperial Black Caviar</div>
+            <p className="mt-3 text-slate-300">A luxury tasting piece for gifting, hosting, and curated private dining.</p>
+            <div className="mt-8 text-amber-200">From {formatMoney(calculateProductPrice(products[0], products[0].baseGrams))}</div>
+          </div>
+          <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-6 shadow-2xl shadow-black/30 sm:mt-10">
+            <div className="flex items-center gap-2 text-sm uppercase tracking-[0.25em] text-sky-200/80">
+              <Truck className="h-4 w-4" /> Concierge Shipping
+            </div>
+            <div className="mt-4 text-3xl font-semibold">Cold-Chain Global Delivery</div>
+            <p className="mt-3 text-slate-300">Precision packed and prepared for luxury retail, hospitality, and direct-to-door fulfillment.</p>
+            <div className="mt-8 text-sky-200">Real-time shipping estimator included</div>
+          </div>
+        </motion.div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-6 lg:px-8">
+        <div className="grid gap-5 md:grid-cols-4">
+          {[
+            { icon: Globe, title: "Global Reach", text: "Europe, North America, South America, Asia coming soon." },
+            { icon: Crown, title: "Luxury Experience", text: "Built for premium service, elegant gifting, and fine dining." },
+            { icon: CreditCard, title: "Checkout UI", text: "Premium cart and Stripe-style checkout experience." },
+            { icon: Building2, title: "Wholesale Portal", text: "For restaurants, chefs, caterers, and gourmet retail partners." },
+          ].map((item) => (
+            <div key={item.title} className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+              <item.icon className="h-5 w-5 text-amber-200" />
+              <h3 className="mt-4 text-xl font-semibold">{item.title}</h3>
+              <p className="mt-3 leading-7 text-slate-300">{item.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="collection" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+        <div className="mb-10 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="text-sm uppercase tracking-[0.3em] text-amber-200/80">The Collection</div>
+            <h2 className="mt-2 text-4xl font-semibold">Curated premium seafood and caviar</h2>
+          </div>
+          <p className="max-w-2xl text-slate-300">
+            Every product includes dynamic gram-based pricing so clients can tailor orders precisely for tastings, retail gifting, or hospitality service.
+          </p>
+        </div>
+
+        <div className="grid gap-6 xl:grid-cols-3 md:grid-cols-2">
+          {products.map((product, index) => {
+            const grams = gramSelections[product.id];
+            const price = calculateProductPrice(product, grams);
+            return (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.45, delay: index * 0.04 }}
+                whileHover={{ y: -6 }}
+                className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-6 shadow-2xl shadow-black/20"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="text-sm uppercase tracking-[0.22em] text-slate-400">{product.category}</div>
+                    <h3 className="mt-2 text-2xl font-semibold">{product.name}</h3>
+                    <p className="mt-2 text-slate-400">{product.subtitle}</p>
+                  </div>
+                  <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-3 py-1 text-xs text-amber-100">
+                    {product.tag}
+                  </span>
+                </div>
+                <p className="mt-5 leading-7 text-slate-300">{product.description}</p>
+
+                <div className="mt-6 rounded-2xl border border-white/10 bg-black/20 p-4">
+                  <div className="flex items-center justify-between text-sm text-slate-400">
+                    <span>Weight selection</span>
+                    <span>{grams}g</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={product.min}
+                    max={product.max}
+                    step={product.step}
+                    value={grams}
+                    onChange={(e) =>
+                      setGramSelections((prev) => ({ ...prev, [product.id]: Number(e.target.value) }))
+                    }
+                    className="mt-4 w-full accent-white"
+                  />
+                  <div className="mt-2 flex justify-between text-xs text-slate-500">
+                    <span>{product.min}g</span>
+                    <span>{product.max}g</span>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex items-end justify-between">
+                  <div>
+                    <div className="text-3xl font-semibold">{formatMoney(price)}</div>
+                    <div className="mt-1 text-sm text-slate-400">Estimated price for {grams}g</div>
+                  </div>
+                  <button
+                    onClick={() => addToCart(product)}
+                    className="rounded-2xl border border-white/15 px-5 py-3 text-sm font-medium transition hover:border-amber-300/30 hover:bg-white/5"
+                  >
+                    Add to Cart
+                  </button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section id="subscriptions" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+        <div className="mb-10 max-w-3xl">
+          <div className="text-sm uppercase tracking-[0.3em] text-amber-200/80">Subscription Service</div>
+          <h2 className="mt-2 text-4xl font-semibold">Recurring luxury, delivered on schedule</h2>
+          <p className="mt-4 leading-8 text-slate-300">
+            Choose a monthly subscription for home enjoyment, corporate gifting, or hospitality replenishment. Plans are designed as recurring billing products and can be paired with one-time cart purchases.
+          </p>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          {subscriptions.map((plan) => (
+            <div
+              key={plan.id}
+              className={`rounded-[2rem] border p-6 ${plan.featured ? "border-amber-300/35 bg-white/[0.07]" : "border-white/10 bg-white/[0.03]"}`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-2xl font-semibold">{plan.name}</h3>
+                {plan.featured && <span className="rounded-full bg-amber-300/15 px-3 py-1 text-xs text-amber-100">Most Popular</span>}
+              </div>
+              <p className="mt-3 text-slate-300">{plan.description}</p>
+              <div className="mt-6 text-4xl font-semibold">{formatMoney(plan.price)}</div>
+              <div className="mt-1 text-sm text-slate-400">Billed {plan.cadence}</div>
+              <div className="mt-6 space-y-3">
+                {plan.perks.map((perk) => (
+                  <div key={perk} className="flex items-center gap-3 text-slate-200">
+                    <Check className="h-4 w-4 text-amber-200" /> {perk}
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => addSubscription(plan)}
+                className="mt-8 w-full rounded-2xl bg-white px-5 py-3 font-medium text-slate-950 transition hover:scale-[1.01]"
+              >
+                Add Subscription
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="shipping" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr]">
+          <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-8">
+            <div className="text-sm uppercase tracking-[0.3em] text-amber-200/80">Shipping Calculator</div>
+            <h2 className="mt-2 text-4xl font-semibold">Estimate delivery by destination</h2>
+            <p className="mt-4 max-w-2xl leading-8 text-slate-300">
+              Delivery is available across Europe as well as North and South America. Asia is listed as coming soon while we expand our cold-chain network.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-sm text-slate-400">Select country</label>
+                <select
+                  value={selectedCountry}
+                  onChange={(e) => setSelectedCountry(e.target.value)}
+                  className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none"
+                >
+                  {Object.keys(shippingRates).map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                  <option value="Asia">Asia — Coming Soon</option>
+                </select>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div className="text-sm text-slate-400">Estimated shipping</div>
+                <div className="mt-2 text-3xl font-semibold">
+                  {selectedCountry === "Asia" ? "Coming Soon" : formatMoney(shippingRates[selectedCountry] ?? 42)}
+                </div>
+                <div className="mt-2 text-sm text-slate-500">Cold-chain priority fulfillment</div>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-amber-300/10 to-white/[0.02] p-8">
+            <div className="text-sm uppercase tracking-[0.3em] text-amber-100/80">Service Promise</div>
+            <div className="mt-3 space-y-4 text-slate-200">
+              <div className="flex gap-3"><Truck className="mt-1 h-5 w-5 text-amber-200" /><span>Protected cold-chain packaging for premium products.</span></div>
+              <div className="flex gap-3"><Fish className="mt-1 h-5 w-5 text-amber-200" /><span>Freshness-first handling for retail and hospitality supply.</span></div>
+              <div className="flex gap-3"><Globe className="mt-1 h-5 w-5 text-amber-200" /><span>International service coverage across major premium markets.</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="portal" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+        <div className="mb-8 max-w-3xl">
+          <div className="text-sm uppercase tracking-[0.3em] text-amber-200/80">Wholesale Portal</div>
+          <h2 className="mt-2 text-4xl font-semibold">Built for restaurants, chefs, and gourmet retailers</h2>
+          <p className="mt-4 leading-8 text-slate-300">
+            A premium B2B experience with account-based ordering, recurring supply planning, and hospitality-focused subscription access.
+          </p>
+        </div>
+        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-8">
+          <div className="mb-6 flex flex-wrap gap-3">
+            {[
+              ["retail", "Retail Clients"],
+              ["hospitality", "Hospitality Buyers"],
+              ["distributors", "Distributors"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                onClick={() => setActivePortalTab(value)}
+                className={`rounded-full px-4 py-2 text-sm transition ${activePortalTab === value ? "bg-white text-slate-950" : "border border-white/10 bg-black/20 text-white"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {activePortalTab === "retail" && (
+            <div className="grid gap-6 md:grid-cols-3">
+              {[
+                "Priority stock alerts",
+                "Luxury gifting support",
+                "Saved checkout profiles",
+              ].map((item) => (
+                <div key={item} className="rounded-2xl border border-white/10 bg-black/20 p-5">{item}</div>
+              ))}
+            </div>
+          )}
+          {activePortalTab === "hospitality" && (
+            <div className="grid gap-6 md:grid-cols-3">
+              {[
+                "Restaurant volume pricing",
+                "Standing weekly supply orders",
+                "Dedicated account coordination",
+              ].map((item) => (
+                <div key={item} className="rounded-2xl border border-white/10 bg-black/20 p-5">{item}</div>
+              ))}
+            </div>
+          )}
+          {activePortalTab === "distributors" && (
+            <div className="grid gap-6 md:grid-cols-3">
+              {[
+                "Regional inventory allocation",
+                "Private label opportunities",
+                "International account onboarding",
+              ].map((item) => (
+                <div key={item} className="rounded-2xl border border-white/10 bg-black/20 p-5">{item}</div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section id="account" className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-2">
+          <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-8">
+            <div className="mb-6 flex gap-3">
+              {[
+                ["signin", "Sign In"],
+                ["create", "Create Account"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  onClick={() => setAuthMode(value)}
+                  className={`rounded-full px-4 py-2 text-sm transition ${authMode === value ? "bg-white text-slate-950" : "border border-white/10 bg-black/20 text-white"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-3 text-sm uppercase tracking-[0.25em] text-amber-200/80">
+              <User className="h-4 w-4" /> Account Access
+            </div>
+            <h2 className="mt-2 text-3xl font-semibold">{authMode === "signin" ? "Welcome back" : "Create your premium account"}</h2>
+            <div className="mt-6 space-y-4">
+              {authMode === "create" && <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="Full name" />}
+              <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="Email address" />
+              <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="Password" type="password" />
+              {authMode === "create" && <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="Company name (optional)" />}
+            </div>
+            <button className="mt-6 w-full rounded-2xl bg-white px-5 py-3 font-medium text-slate-950">
+              {authMode === "signin" ? "Sign In" : "Create Account"}
+            </button>
+          </div>
+
+          <div className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-8">
+            <div className="text-sm uppercase tracking-[0.25em] text-amber-200/80">Member Features</div>
+            <div className="mt-5 space-y-4 text-slate-200">
+              {[
+                "Saved shipping profiles by country",
+                "Subscription management and recurring billing overview",
+                "Priority reordering and premium concierge support",
+                "Hospitality account upgrades for wholesale access",
+              ].map((feature) => (
+                <div key={feature} className="flex gap-3">
+                  <Check className="mt-1 h-4 w-4 text-amber-200" />
+                  <span>{feature}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {showCart && (
+        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm">
+          <div className="absolute right-0 top-0 h-full w-full max-w-xl border-l border-white/10 bg-[#0b1017] p-6 shadow-2xl shadow-black/50">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-sm uppercase tracking-[0.25em] text-amber-200/80">Cart & Checkout</div>
+                <h2 className="mt-2 text-3xl font-semibold">Your order</h2>
+              </div>
+              <button onClick={() => setShowCart(false)} className="rounded-full border border-white/10 px-3 py-1 text-sm">Close</button>
+            </div>
+
+            <div className="mt-6 flex gap-2 text-sm">
+              {[1, 2, 3].map((step) => (
+                <button
+                  key={step}
+                  onClick={() => setCheckoutStep(step)}
+                  className={`rounded-full px-4 py-2 ${checkoutStep === step ? "bg-white text-slate-950" : "border border-white/10 bg-black/20 text-white"}`}
+                >
+                  {step === 1 ? "Cart" : step === 2 ? "Shipping" : "Payment"}
+                </button>
+              ))}
+            </div>
+
+            {checkoutStep === 1 && (
+              <div className="mt-6 space-y-4">
+                {cart.length === 0 && <div className="rounded-2xl border border-white/10 bg-black/20 p-5 text-slate-400">Your cart is empty.</div>}
+                {cart.map((item) => (
+                  <div key={item.id} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="font-medium">{item.name}</div>
+                        <div className="mt-1 text-sm text-slate-400">
+                          {item.type === "subscription"
+                            ? `Recurring ${item.cadence}`
+                            : `${item.grams}g selection`}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-medium">{formatMoney(item.price)}</div>
+                        <button onClick={() => updateQty(item.id, "remove")} className="mt-2 text-sm text-slate-400">Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {checkoutStep === 2 && (
+              <div className="mt-6 space-y-4">
+                <label className="block text-sm text-slate-400">Destination country</label>
+                <select
+                  value={selectedCountry}
+                  onChange={(e) => setSelectedCountry(e.target.value)}
+                  className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white"
+                >
+                  {Object.keys(shippingRates).map((country) => (
+                    <option key={country} value={country}>{country}</option>
+                  ))}
+                </select>
+                <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="Shipping address" />
+                <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="City / Region" />
+                <div className="rounded-2xl border border-amber-300/20 bg-amber-300/10 p-4 text-amber-100">
+                  Estimated cold-chain shipping: {formatMoney(shipping)}
+                </div>
+              </div>
+            )}
+
+            {checkoutStep === 3 && (
+              <div className="mt-6 space-y-4">
+                <div className="rounded-[1.75rem] border border-violet-300/20 bg-gradient-to-br from-violet-500/10 to-sky-500/10 p-5">
+                  <div className="flex items-center gap-2 text-sm uppercase tracking-[0.25em] text-violet-200/80">
+                    <CreditCard className="h-4 w-4" /> Secure Stripe Checkout UI
+                  </div>
+                  <div className="mt-5 space-y-4">
+                    <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="Cardholder name" />
+                    <input className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="Card number" />
+                    <div className="grid grid-cols-2 gap-4">
+                      <input className="rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="MM / YY" />
+                      <input className="rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none" placeholder="CVC" />
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-slate-300">
+                      Subscriptions in this order will recur automatically at {formatMoney(recurringTotal)} per month until cancelled.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-8 rounded-[1.75rem] border border-white/10 bg-white/[0.04] p-5">
+              <div className="flex justify-between text-sm text-slate-400"><span>Subtotal</span><span>{formatMoney(subtotal)}</span></div>
+              <div className="mt-2 flex justify-between text-sm text-slate-400"><span>Shipping</span><span>{formatMoney(shipping)}</span></div>
+              <div className="mt-2 flex justify-between text-sm text-slate-400"><span>Recurring monthly</span><span>{formatMoney(recurringTotal)}</span></div>
+              <div className="mt-4 flex justify-between text-xl font-semibold"><span>Total today</span><span>{formatMoney(total)}</span></div>
+              <button className="mt-5 w-full rounded-2xl bg-white px-5 py-3 font-medium text-slate-950 transition hover:scale-[1.01]">
+                {checkoutStep === 3 ? "Complete Order" : "Continue Checkout"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <footer className="mt-10 border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">
+        Coastal Bay Foods · Delivering across Europe, North America, and South America · Asia coming soon
+      </footer>
+    </div>
+  );
+}
